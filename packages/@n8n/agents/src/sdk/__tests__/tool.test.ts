@@ -169,11 +169,10 @@ describe('wrapToolForApproval — requireApproval: true', () => {
 
 		await wrapped.handler!({ id: '1' }, ctx);
 
-		expect(suspendMock).toHaveBeenCalledWith({
-			type: 'approval',
-			toolName: 'testTool',
-			args: { id: '1' },
-		});
+		expect(suspendMock).toHaveBeenCalledWith(
+			{ type: 'approval', toolName: 'testTool', args: { id: '1' } },
+			expect.objectContaining({ resumeSchema: expect.anything() }),
+		);
 	});
 
 	it('includes display metadata from the wrapped tool object when suspending', async () => {
@@ -186,12 +185,15 @@ describe('wrapToolForApproval — requireApproval: true', () => {
 
 		await wrapped.handler!({ id: '1' }, ctx);
 
-		expect(suspendMock).toHaveBeenCalledWith({
-			type: 'approval',
-			toolName: 'testTool',
-			displayName: 'Display test tool',
-			args: { id: '1' },
-		});
+		expect(suspendMock).toHaveBeenCalledWith(
+			{
+				type: 'approval',
+				toolName: 'testTool',
+				displayName: 'Display test tool',
+				args: { id: '1' },
+			},
+			expect.objectContaining({ resumeSchema: expect.anything() }),
+		);
 	});
 
 	it('executes original handler when approved on resume', async () => {
@@ -246,11 +248,10 @@ describe('wrapToolForApproval — needsApprovalFn', () => {
 
 		await wrapped.handler!({ id: 'secret' }, ctx);
 
-		expect(suspendMock).toHaveBeenCalledWith({
-			type: 'approval',
-			toolName: 'testTool',
-			args: { id: 'secret' },
-		});
+		expect(suspendMock).toHaveBeenCalledWith(
+			{ type: 'approval', toolName: 'testTool', args: { id: 'secret' } },
+			expect.objectContaining({ resumeSchema: expect.anything() }),
+		);
 	});
 
 	it('does not suspend when needsApprovalFn returns false for non-matching args', async () => {
@@ -312,11 +313,10 @@ describe('wrapToolForApproval — config: { requireApproval: true }', () => {
 
 		await wrapped.handler!({ id: 'any-id' }, ctx);
 
-		expect(suspendMock).toHaveBeenCalledWith({
-			type: 'approval',
-			toolName: 'testTool',
-			args: { id: 'any-id' },
-		});
+		expect(suspendMock).toHaveBeenCalledWith(
+			{ type: 'approval', toolName: 'testTool', args: { id: 'any-id' } },
+			expect.objectContaining({ resumeSchema: expect.anything() }),
+		);
 	});
 });
 

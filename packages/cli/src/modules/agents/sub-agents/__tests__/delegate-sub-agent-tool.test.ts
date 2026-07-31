@@ -333,6 +333,67 @@ describe('createN8nDelegateSubAgentTool', () => {
 		});
 		expect(runner.runForeground).not.toHaveBeenCalled();
 	});
+
+	it('routes a configured child resume to the exact persisted checkpoint', async () => {
+		runner.resumeForeground.mockResolvedValue(foregroundResult);
+		const tool = createN8nDelegateSubAgentTool({
+			runner,
+			sourcesById: { 'agent-2': source },
+			projectId,
+			credentialProvider,
+		});
+		const resumeSubAgent = getInlineDelegateSubAgentToolOptions(tool)?.resumeSubAgent;
+		expect(resumeSubAgent).toBeDefined();
+		const request = {
+			subAgentId: 'agent-2',
+			taskName: 'Research API',
+			goal: 'Find behavior.',
+			taskPath: '/root/research_api_0' as const,
+			childCount: 0,
+			childRunId: 'child-run-1',
+			childToolCallId: 'child-tool-call-1',
+			childThreadId: 'child-thread-1',
+			resumeData: { approved: true },
+			resumeContext: { agentId: 'agent-2', versionId: 'version-7' },
+			parentThreadId: 'parent-thread-1',
+		};
+
+		await expect(
+			resumeSubAgent?.(request, { runInlineSubAgent: vi.fn(), emitChunk: vi.fn() }),
+		).resolves.toMatchObject({
+			status: 'completed',
+			taskPath: '/root/research_api_0',
+			runId: 'child-run-1',
+		});
+		expect(runner.resumeForeground).toHaveBeenCalledWith(request, expect.any(Object));
+	});
+
+	it('routes configured child cancellation without resuming the child', async () => {
+		const tool = createN8nDelegateSubAgentTool({
+			runner,
+			sourcesById: { 'agent-2': source },
+			projectId,
+			credentialProvider,
+		});
+		const cancelSubAgent = getInlineDelegateSubAgentToolOptions(tool)?.cancelSubAgent;
+		expect(cancelSubAgent).toBeDefined();
+		const request = {
+			subAgentId: 'agent-2',
+			taskName: 'Research API',
+			goal: 'Find behavior.',
+			taskPath: '/root/research_api_0' as const,
+			childCount: 0,
+			childRunId: 'child-run-1',
+			childToolCallId: 'child-tool-call-1',
+			resumeContext: { agentId: 'agent-2', versionId: 'version-7' },
+			reason: 'take another approach',
+		};
+
+		await cancelSubAgent?.(request, { runInlineSubAgent: vi.fn(), emitChunk: vi.fn() });
+
+		expect(runner.cancelForeground).toHaveBeenCalledWith(request);
+		expect(runner.resumeForeground).not.toHaveBeenCalled();
+	});
 });
 
 describe('formatSubAgentToolOutput', () => {
