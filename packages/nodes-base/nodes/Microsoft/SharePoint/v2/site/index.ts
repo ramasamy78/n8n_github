@@ -93,17 +93,21 @@ export async function getSites(
 					},
 				)) as SiteSearchReply);
 	} catch (error) {
-		// An app with only per-site permissions can't list what it can't see —
-		// point at the URL mode. Delegated refusals keep the transport's message,
-		// which names the missing permission (URL paste would hit the same 403).
-		if (
-			error instanceof NodeApiError &&
-			error.httpCode === '403' &&
-			getSharePointCredentialType.call(this) === SERVICE_PRINCIPAL_AUTH
-		) {
-			throw new NodeOperationError(this.getNode(), 'This app registration cannot search sites', {
+		// A 403 here is either "this credential/app can't list sites" — steer to a
+		// mode that works — or something else entirely, which passes through as-is.
+		if (error instanceof NodeApiError && error.httpCode === '403') {
+			if (getSharePointCredentialType.call(this) === SERVICE_PRINCIPAL_AUTH) {
+				throw new NodeOperationError(this.getNode(), 'This app registration cannot search sites', {
+					description:
+						"An app registration with only per-site permissions can't list sites. Choose the site by pasting its URL instead — that still works — or grant the app the Sites.Read.All application permission to enable search.",
+				});
+			}
+			// NodeOperationError has no httpCode, so ResourceLocator.vue's "Check your
+			// credentials" quick-link won't show for this 403 — same trade-off as the
+			// app-only branch above, not new to this change.
+			throw new NodeOperationError(this.getNode(), 'This credential cannot search sites', {
 				description:
-					"An app registration with only per-site permissions can't list sites. Choose the site by pasting its URL instead — that still works — or grant the app the Sites.Read.All application permission to enable search.",
+					"Switch the Site field to URL or ID mode — both skip the search call that's failing here. URL and ID mode fully support Sites.Selected credentials. If the credential is scoped to Sites.Selected, search itself won't work by design (a Microsoft Graph limitation, not an n8n one); granting the tenant-wide Sites.Read.All permission would enable search specifically, but isn't required to select a site via URL or ID.",
 			});
 		}
 		throw error;
