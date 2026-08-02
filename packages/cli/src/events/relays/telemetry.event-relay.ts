@@ -1077,6 +1077,7 @@ export class TelemetryEventRelay extends EventRelay {
 			variables_matched: counts.variables.matched,
 			variables_missing: counts.variables.missing,
 			variables_created: counts.variables.created,
+			variables_stubbed: counts.variables.stubbed,
 			variables_required: counts.variables.requirements,
 			tags_matched: counts.tags.matched,
 			tags_created: counts.tags.created,
